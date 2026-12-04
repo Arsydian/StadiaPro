@@ -1,0 +1,35 @@
+[package]
+name = "stadiapro"
+version = "0.1.0"
+description = "Cross-platform Google Stadia controller tuning, button remapping, diagnostics, and macro studio"
+authors = ["Arsydian"]
+edition = "2021"
+
+[lib]
+name = "stadiapro_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-autostart = "2"
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+hidapi = { version = "2.6", default-features = false, features = ["linux-native"] }
+enigo = "0.3"
+rand = "0.8"
+directories = "5"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+vigem-client = "0.1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+evdev = "0.12"
