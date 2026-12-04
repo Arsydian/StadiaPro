@@ -13,6 +13,20 @@ import type {
   VirtualGamepadButton,
 } from '../types/stadia';
 
+import {
+  HELLDIVERS_2_STRATAGEMS,
+  STRATAGEM_CATEGORIES,
+  type StratagemCategory,
+  type StratagemPreset,
+} from './helldivers2Stratagems';
+
+export {
+  HELLDIVERS_2_STRATAGEMS,
+  STRATAGEM_CATEGORIES,
+  type StratagemCategory,
+  type StratagemPreset,
+};
+
 /** Builds a clean press-delay-release directional stratagem macro defaulting to Gamepad output. */
 export function buildStratagemTemplate(
   id: string,
@@ -47,39 +61,10 @@ export function buildStratagemTemplate(
   };
 }
 
-/** Curated Helldivers 2 Stratagem macro templates users can insert with one click. */
-export const HELLDIVERS_2_TEMPLATES: MacroDefinition[] = [
-  buildStratagemTemplate(
-    'hd2_orbital_precision',
-    'Orbital Precision Strike',
-    'Hold L1 → Right, Right, Up',
-    ['dpad_right', 'dpad_right', 'dpad_up'],
-  ),
-  buildStratagemTemplate(
-    'hd2_eagle_500kg',
-    'Eagle 500kg Bomb',
-    'Hold L1 → Up, Right, Down, Down, Down',
-    ['dpad_up', 'dpad_right', 'dpad_down', 'dpad_down', 'dpad_down'],
-  ),
-  buildStratagemTemplate(
-    'hd2_orbital_laser',
-    'Orbital Laser',
-    'Hold L1 → Right, Down, Up, Right, Down',
-    ['dpad_right', 'dpad_down', 'dpad_up', 'dpad_right', 'dpad_down'],
-  ),
-  buildStratagemTemplate(
-    'hd2_reinforce',
-    'Reinforce',
-    'Hold L1 → Up, Down, Right, Left, Up',
-    ['dpad_up', 'dpad_down', 'dpad_right', 'dpad_left', 'dpad_up'],
-  ),
-  buildStratagemTemplate(
-    'hd2_resupply',
-    'Resupply',
-    'Hold L1 → Down, Down, Up, Right',
-    ['dpad_down', 'dpad_down', 'dpad_up', 'dpad_right'],
-  ),
-];
+/** Full list of all 113 prebuilt Helldivers 2 Stratagem macro templates. */
+export const HELLDIVERS_2_TEMPLATES: MacroDefinition[] = HELLDIVERS_2_STRATAGEMS.map(
+  (entry) => entry.macro,
+);
 
 /** Neutral disconnected controller state used before the first HID telemetry frame arrives. */
 export const EMPTY_CONTROLLER_STATE: RawControllerState = {
@@ -184,10 +169,16 @@ export function buildFallbackStore(): PersistedStore {
   const def = createBlankProfile('default', 'Default');
   const hd2 = createBlankProfile('helldivers-2', 'Helldivers 2 — Stratagems');
   hd2.description = 'Hold Google Assistant + D-Pad directions for instant Orbital & Eagle stratagems.';
-  hd2.macros = HELLDIVERS_2_TEMPLATES.slice(0, 4);
+  const starterIds = [
+    'hd2_orbital_precision_strike',
+    'hd2_eagle_500kg_bomb',
+    'hd2_reinforce',
+    'hd2_resupply',
+  ];
+  hd2.macros = HELLDIVERS_2_TEMPLATES.filter((m) => starterIds.includes(m.id));
   hd2.mapping.assistant_combos = {
-    dpad_up: { type: 'run_macro', macro_id: 'hd2_orbital_precision' },
-    dpad_right: { type: 'run_macro', macro_id: 'hd2_eagle_500kg' },
+    dpad_up: { type: 'run_macro', macro_id: 'hd2_orbital_precision_strike' },
+    dpad_right: { type: 'run_macro', macro_id: 'hd2_eagle_500kg_bomb' },
     dpad_down: { type: 'run_macro', macro_id: 'hd2_reinforce' },
     dpad_left: { type: 'run_macro', macro_id: 'hd2_resupply' },
   };

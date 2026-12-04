@@ -5,7 +5,7 @@
  * Keyboard/Mouse), test macros immediately, or insert Helldivers 2 Stratagem presets.
  */
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Circle,
   Clock,
@@ -13,12 +13,17 @@ import {
   Keyboard,
   Play,
   Plus,
+  Search,
   Square,
   Trash2,
   Zap,
 } from 'lucide-react';
 import { selectActiveProfile, useAppStore } from '../../store/useAppStore';
-import { HELLDIVERS_2_TEMPLATES } from '../../presets/starterPacks';
+import {
+  HELLDIVERS_2_STRATAGEMS,
+  STRATAGEM_CATEGORIES,
+  type StratagemCategory,
+} from '../../presets/starterPacks';
 import { tauriBridge } from '../../services/tauriBridge';
 import {
   VIRTUAL_BUTTON_LABELS,
@@ -34,6 +39,21 @@ export const MacroEditor: React.FC = () => {
   const recordingMacro = useAppStore((s) => s.telemetry.recording_macro);
 
   const [selectedMacroId, setSelectedMacroId] = useState<string>(profile.macros[0]?.id ?? '');
+  const [stratagemQuery, setStratagemQuery] = useState('');
+  const [stratagemCategory, setStratagemCategory] = useState<StratagemCategory | 'All'>('All');
+
+  const filteredStratagems = useMemo(() => {
+    const q = stratagemQuery.trim().toLowerCase();
+    return HELLDIVERS_2_STRATAGEMS.filter((item) => {
+      if (stratagemCategory !== 'All' && item.category !== stratagemCategory) return false;
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q) ||
+        item.arrows.includes(q)
+      );
+    });
+  }, [stratagemQuery, stratagemCategory]);
 
   const activeMacro =
     profile.macros.find((m) => m.id === selectedMacroId) ?? profile.macros[0] ?? null;
@@ -149,23 +169,67 @@ export const MacroEditor: React.FC = () => {
           </div>
         )}
 
-        {/* Quick-insert Helldivers 2 Stratagem presets */}
-        <div className="pt-1 border-t border-sky-500/15">
-          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
-            <Zap className="h-3.5 w-3.5 text-orange-400" />
-            Quick-Add Helldivers 2 Stratagems:
+        {/* Searchable Helldivers 2 Stratagem Catalog (all 113 stratagems) */}
+        <div className="pt-2 border-t border-sky-500/15 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-300">
+              <Zap className="h-3.5 w-3.5 text-orange-400" />
+              Helldivers 2 Stratagem Library ({filteredStratagems.length}/
+              {HELLDIVERS_2_STRATAGEMS.length})
+            </div>
+            <div className="relative w-44">
+              <Search className="pointer-events-none absolute left-2 top-1.5 h-3.5 w-3.5 text-slate-500" />
+              <input
+                type="text"
+                value={stratagemQuery}
+                onChange={(e) => setStratagemQuery(e.target.value)}
+                placeholder="Search stratagems..."
+                className="w-full rounded-md border border-sky-500/25 bg-slate-950 pl-7 pr-2 py-1 text-[11px] text-slate-100 placeholder:text-slate-500"
+              />
+            </div>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {HELLDIVERS_2_TEMPLATES.map((tpl) => (
+
+          <div className="flex flex-wrap gap-1">
+            {(['All', ...STRATAGEM_CATEGORIES] as const).map((cat) => (
               <button
-                key={tpl.id}
+                key={cat}
                 type="button"
-                onClick={() => createMacro(tpl)}
-                className="rounded-md border border-sky-500/25 bg-sky-500/10 px-2 py-1 text-[11px] text-sky-200 hover:bg-sky-500/20 cursor-pointer"
+                onClick={() => setStratagemCategory(cat)}
+                className={`rounded px-2 py-0.5 text-[10px] font-medium transition cursor-pointer ${
+                  stratagemCategory === cat
+                    ? 'bg-sky-500/25 text-sky-200 border border-sky-400/50'
+                    : 'bg-slate-950/70 text-slate-400 border border-slate-800 hover:text-slate-200'
+                }`}
               >
-                + {tpl.name}
+                {cat}
               </button>
             ))}
+          </div>
+
+          <div className="max-h-44 space-y-1 overflow-y-auto pr-1">
+            {filteredStratagems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => createMacro(item.macro)}
+                className="flex w-full items-center justify-between gap-2 rounded-lg border border-sky-500/20 bg-slate-950/70 px-2.5 py-1.5 text-left transition hover:border-sky-400/50 hover:bg-sky-500/10 cursor-pointer"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-xs font-medium text-slate-100">{item.name}</div>
+                  <div className="text-[10px] text-slate-400">
+                    {item.category} · <span className="font-mono text-orange-300">{item.arrows}</span>
+                  </div>
+                </div>
+                <span className="shrink-0 rounded border border-sky-500/30 bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold text-sky-200">
+                  + Add
+                </span>
+              </button>
+            ))}
+            {filteredStratagems.length === 0 && (
+              <p className="py-3 text-center text-[11px] text-slate-500">
+                No stratagems match &ldquo;{stratagemQuery}&rdquo;.
+              </p>
+            )}
           </div>
         </div>
       </div>
